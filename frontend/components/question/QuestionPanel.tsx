@@ -20,6 +20,7 @@ interface QuestionPanelProps {
 	create_time: string;
 	user_is_anonymous: boolean;
 	initialHearts: number;
+	onAnswerPosted?: () => void | Promise<void>;
 }
 
 const QuestionPanel = ({
@@ -32,6 +33,7 @@ const QuestionPanel = ({
 	create_time,
 	user_is_anonymous,
 	initialHearts,
+	onAnswerPosted,
 }: QuestionPanelProps) => {
 	const displayName = user_is_anonymous ? 'Anonymous' : user;
 	const timeAgo = formatTimePassed(create_time);
@@ -56,23 +58,37 @@ const QuestionPanel = ({
 	};
 
 	// TODO: Add error handling (try/catch) and show an error toast if the API call fails
-	// TODO: Refresh the answers list after successful submission
 	const handleSubmitAnswer = async () => {
-		if (answer.trim()) {
-			await createNewAnswer(questionId.toString(), {
-				text: answer,
-				is_anonymous: answerAnonymous,
-			});
-			toast.success('Answer Submitted!', {
-				description: 'Your answer has been posted successfully.',
-			});
-			setAnswer('');
-			setShowAnswerBox(false);
-		}
-	};
+    if (!answer.trim()) return;
 
-	return (
-		<Pane className='max-w-[700px] mx-auto justify-center'>
+    try {
+    await createNewAnswer(questionId, {
+        text: answer,
+        is_anonymous: answerAnonymous,
+    });
+} catch {
+    toast.error('Failed to post answer. Please try again.');
+    return;
+}
+
+    // Posting succeeded.
+    toast.success('Answer Submitted!', {
+        description: 'Your answer has been posted successfully.',
+    });
+
+    setAnswer('');
+    setShowAnswerBox(false);
+
+    // Refresh the answers without reloading the whole page.
+    try {
+        await onAnswerPosted?.();
+    } catch {
+        toast.error('Answer posted. Refresh to see it.');
+    }
+}; // Closes handleSubmitAnswer
+
+return (
+    <Pane className='max-w-[700px] mx-auto justify-center'>
 			{/* Title */}
 			<Heading className='text-3xl font-bold text-gray-900 mb-6'>{title}</Heading>
 

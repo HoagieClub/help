@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Heading, Pane, Spinner, Text, majorScale } from 'evergreen-ui';
 import { useParams } from 'next/navigation';
@@ -15,6 +15,7 @@ import type { Answer, Comment } from '@/types';
 type ApiAnswer = NonNullable<Awaited<ReturnType<typeof getAllAnswers>>>[number];
 type ApiComment = NonNullable<Awaited<ReturnType<typeof getAllComments>>>[number];
 type LoadedQuestion = NonNullable<Awaited<ReturnType<typeof getQuestionDetails>>>;
+
 
 function mapApiCommentToUi(api: ApiComment): Comment {
 	return {
@@ -54,6 +55,35 @@ function QuestionPage() {
 	const [answers, setAnswers] = useState<Answer[]>([]);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
+	const answerRequestId = useRef(0);
+
+	const loadAnswers = useCallback(async () => {
+		if (!questionId) return;
+
+		const requestId = ++answerRequestId.current;
+
+		try {
+			const rawAnswers = await getAllAnswers(questionId);
+
+			if (!rawAnswers) {
+				throw new Error('Failed to load answers');
+			}
+
+			const mapped = await Promise.all(
+				rawAnswers.map((a) => mapApiAnswerToUi(a))
+			);
+
+			// Ignore results from older requests.
+			if (requestId !== answerRequestId.current) return;
+
+			setAnswers(mapped);
+		} catch (error) {
+			if (requestId !== answerRequestId.current) return;
+			throw error;
+		}
+	}, [questionId]);
+
+
 	useEffect(() => {
 		let cancelled = false;
 
@@ -79,22 +109,25 @@ function QuestionPage() {
 
 			setQuestion(q);
 
-			const rawAnswers = await getAllAnswers(questionId);
-			if (cancelled) return;
+			try {
+				await loadAnswers();
+			}
 
-			const list = rawAnswers ?? [];
-			const mapped = await Promise.all(list.map((a) => mapApiAnswerToUi(a)));
-			if (cancelled) return;
+			catch {
+				if (!cancelled) {
+					setLoadError('Failed to load answers.');
+				}
+			}
 
-			setAnswers(mapped);
 		}
 
 		void load();
 
 		return () => {
 			cancelled = true;
+			answerRequestId.current++;
 		};
-	}, [questionId]);
+	}, [questionId, loadAnswers]);
 
 	if (question === undefined) {
 		return (
@@ -137,6 +170,7 @@ function QuestionPage() {
 		>
 			<QuestionPanel
 				questionId={questionId}
+				onAnswerPosted={loadAnswers}
 				user={`User ${question.user}`}
 				title={question.title}
 				tags={question.tags.map(String)}
