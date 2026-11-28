@@ -339,10 +339,10 @@ const reply = useReply({ kind: 'answer', id: answer.id });
 				<ViewCount count={1204} />
 			</Stack>
 		),
-		code: `<ViewCount count={question.view} />
+		code: `<ViewCount count={question.views} />
 
 // On the question page, count a view when it opens:
-const views = useQuestionView({ questionId: question.id, initialCount: question.view });
+const views = useQuestionView({ questionId: question.id, initialCount: question.views });
 <ViewCount count={views} />`,
 	},
 
@@ -447,7 +447,7 @@ const heart = useHeart({ kind: 'question', id: question.id, initialCount: questi
   actions={
     <>
       <HeartButton {...heart} thing='question' />
-      <ViewCount count={question.view} />
+      <ViewCount count={question.views} />
       <ReplyButton onClick={openReply} thing='question' />
     </>
   }

@@ -1,11 +1,10 @@
-from rest_framework import serializers, status
-from rest_framework.response import Response
-from rest_framework.views import APIView
+from rest_framework import generics, serializers
+from rest_framework.permissions import IsAuthenticated
 
+from hoagiehelp.api.permissions import IsOwnerOrReadOnly
 from hoagiehelp.models.studygroup import StudyGroup
 
 
-# Study Group Serializer
 class StudyGroupSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = StudyGroup
@@ -20,56 +19,26 @@ class StudyGroupSerializer(serializers.ModelSerializer):
 			"created_at",
 			"updated_at",
 		)
-		read_only_fields = ("id", "leader", "created_at", "updated_at")
+		# Members can't be set by the client: otherwise anyone could add or remove anyone.
+		# Joining and leaving get their own endpoints when study groups come back.
+		read_only_fields = ("id", "leader", "members", "created_at", "updated_at")
 
 
-class StudyGroupListView(APIView):
-	"""Handle collection operations for study groups."""
+class StudyGroupListView(generics.ListCreateAPIView):
+	"""GET: list study groups. POST: create one led by the signed-in user."""
 
-	def get(self, request) -> Response:
-		"""List all study groups."""
-		queryset = StudyGroup.objects.all()
-		serializer = StudyGroupSerializer(queryset, many=True)
-		return Response(serializer.data, status=status.HTTP_200_OK)
+	serializer_class = StudyGroupSerializer
+	queryset = StudyGroup.objects.prefetch_related("members")
 
-	def post(self, request) -> Response:
-		"""Create a new study group."""
-		serializer = StudyGroupSerializer(data=request.data)
-		if serializer.is_valid():
-			serializer.save(leader=request.user)
-			return Response(serializer.data, status=status.HTTP_201_CREATED)
-		return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+	def perform_create(self, serializer):
+		serializer.save(leader=self.request.user)
 
 
-class StudyGroupDetailView(APIView):
-	"""Handle individual study group operations."""
+class StudyGroupDetailView(generics.RetrieveUpdateDestroyAPIView):
+	"""GET one study group. PUT/PATCH/DELETE: only its leader."""
 
-	def get(self, request, studygroup_id: str) -> Response:
-		"""Get all details associated with a given study group."""
-		try:
-			study_group = StudyGroup.objects.get(id=studygroup_id)
-		except StudyGroup.DoesNotExist:
-			return Response({"detail": "Study group not found"}, status=status.HTTP_404_NOT_FOUND)
-		serializer = StudyGroupSerializer(study_group)
-		return Response(serializer.data)
-
-	def put(self, request, studygroup_id: str) -> Response:
-		"""Update an existing study group."""
-		try:
-			study_group = StudyGroup.objects.get(id=studygroup_id)
-		except StudyGroup.DoesNotExist:
-			return Response({"detail": "Study group not found"}, status=status.HTTP_404_NOT_FOUND)
-		serializer = StudyGroupSerializer(study_group, data=request.data)
-		if serializer.is_valid():
-			serializer.save()
-			return Response(serializer.data)
-		return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-	def delete(self, request, studygroup_id: str) -> Response:
-		"""Delete an existing study group."""
-		try:
-			study_group = StudyGroup.objects.get(id=studygroup_id)
-		except StudyGroup.DoesNotExist:
-			return Response({"detail": "Study group not found"}, status=status.HTTP_404_NOT_FOUND)
-		study_group.delete()
-		return Response(status=status.HTTP_204_NO_CONTENT)
+	serializer_class = StudyGroupSerializer
+	permission_classes = [IsAuthenticated, IsOwnerOrReadOnly]
+	queryset = StudyGroup.objects.prefetch_related("members")
+	lookup_url_kwarg = "studygroup_id"
+	owner_field = "leader"

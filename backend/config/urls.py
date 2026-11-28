@@ -16,68 +16,45 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path
+
 from hoagiehelp.api.answer_views import AnswerDetailView, AnswerListView
 from hoagiehelp.api.comment_views import CommentDetailView, CommentListView
 from hoagiehelp.api.heart_views import heart_answer, heart_comment, heart_question
-from hoagiehelp.api.notification_views import (
-	NotificationView,
-	get_notifications,
-)
+from hoagiehelp.api.notification_views import NotificationListView, NotificationView
 from hoagiehelp.api.question_views import QuestionDetailView, QuestionListView, add_question_view
+from hoagiehelp.api.tag_views import TagListView
 from hoagiehelp.api.study_group_views import StudyGroupDetailView, StudyGroupListView
-from hoagiehelp.api.user_views import (
-	UserView,
-	get_answers_for_user,
-	get_comments_for_user,
-	get_questions_for_user,
-)
+from hoagiehelp.api.user_views import UserAnswersView, UserCommentsView, UserQuestionsView, UserView
 
+# Ids are <int:...> so a non-number like /questions/abc/ is a 404, not a server error
 urlpatterns = [
 	path("admin/", admin.site.urls),
 	# Questions
 	path("questions/", QuestionListView.as_view(), name="question-list"),
-	path(
-		"questions/<str:question_id>/",
-		QuestionDetailView.as_view(),
-		name="question-detail",
-	),
+	path("questions/<int:question_id>/", QuestionDetailView.as_view(), name="question-detail"),
+	# Tags
+	path("tags/", TagListView.as_view(), name="tag-list"),
 	# Answers
-	path(
-		"questions/<str:question_id>/answers/",
-		AnswerListView.as_view(),
-		name="answer-list",
-	),
-	path("answers/<str:answer_id>/", AnswerDetailView.as_view(), name="answer-detail"),
+	path("questions/<int:question_id>/answers/", AnswerListView.as_view(), name="answer-list"),
+	path("answers/<int:answer_id>/", AnswerDetailView.as_view(), name="answer-detail"),
 	# Comments
-	path(
-		"answers/<str:answer_id>/comments/",
-		CommentListView.as_view(),
-		name="comment-list",
-	),
-	path("comments/<str:comment_id>/", CommentDetailView.as_view(), name="comment-detail"),
+	path("answers/<int:answer_id>/comments/", CommentListView.as_view(), name="comment-list"),
+	path("comments/<int:comment_id>/", CommentDetailView.as_view(), name="comment-detail"),
 	# Study Groups
 	path("study-groups/", StudyGroupListView.as_view(), name="studygroup-list"),
-	path(
-		"study-groups/<str:studygroup_id>/",
-		StudyGroupDetailView.as_view(),
-		name="studygroup-detail",
-	),
+	path("study-groups/<int:studygroup_id>/", StudyGroupDetailView.as_view(), name="studygroup-detail"),
 	# Users
 	path("users/me/", UserView.as_view(), name="user-me"),
-	path("users/<str:user_id>/questions/", get_questions_for_user, name="user-questions"),
-	path("users/<str:user_id>/answers/", get_answers_for_user, name="user-answers"),
-	path("users/<str:user_id>/comments/", get_comments_for_user, name="user-comments"),
+	path("users/<int:user_id>/questions/", UserQuestionsView.as_view(), name="user-questions"),
+	path("users/<int:user_id>/answers/", UserAnswersView.as_view(), name="user-answers"),
+	path("users/<int:user_id>/comments/", UserCommentsView.as_view(), name="user-comments"),
 	# Notifications
-	path("notifications/", get_notifications, name="get-notifications"),
-	path(
-		"notifications/<str:notification_id>/",
-		NotificationView.as_view(),
-		name="notification-detail",
-	),
+	path("notifications/", NotificationListView.as_view(), name="get-notifications"),
+	path("notifications/<int:notification_id>/", NotificationView.as_view(), name="notification-detail"),
 	# Hearts
-	path("questions/<str:question_id>/heart/", heart_question, name="heart_question"),
-	path("answers/<str:answer_id>/heart/", heart_answer, name="heart_answer"),
-	path("comments/<str:comment_id>/heart/", heart_comment, name="heart_comment"),
+	path("questions/<int:question_id>/heart/", heart_question, name="heart_question"),
+	path("answers/<int:answer_id>/heart/", heart_answer, name="heart_answer"),
+	path("comments/<int:comment_id>/heart/", heart_comment, name="heart_comment"),
 	# Views
-	path("questions/<str:question_id>/view/", add_question_view, name="question_view"),
+	path("questions/<int:question_id>/view/", add_question_view, name="question_view"),
 ]

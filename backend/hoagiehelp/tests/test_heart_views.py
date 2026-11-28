@@ -36,7 +36,7 @@ class IsHeartedTests(APITestCase):
 		self.client.post(reverse("heart_question", args=[self.question.id]))
 
 		# "Refresh": both the list and the detail page say Alice hearted it
-		listed = self.client.get(reverse("question-list")).data[0]
+		listed = self.client.get(reverse("question-list")).data["results"][0]
 		detail = self.client.get(reverse("question-detail", args=[self.question.id])).data
 		self.assertTrue(listed["is_hearted"])
 		self.assertTrue(detail["is_hearted"])

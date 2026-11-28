@@ -8,7 +8,8 @@ const ANSWER_DETAIL_URL = `/api/hoagie/answers/`;
 const AnswerSchema = z.object({
 	id: z.number().int(),
 	question: z.number().int(), // id of question
-	user: z.number().int(), // id of user
+	// Author's user id. null on anonymous posts, unless you wrote it.
+	user: z.number().int().nullable(),
 	text: z.string(),
 	hearts: z.number().int().nonnegative(),
 	is_anonymous: z.boolean(),

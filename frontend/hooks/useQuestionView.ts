@@ -6,7 +6,7 @@ import { addQuestionView } from '@/api/questionService';
 
 export type UseQuestionViewOptions = {
 	questionId: string | number;
-	/** The current count (`view` in the API), shown until the server answers. */
+	/** The current count (`views` in the API), shown until the server answers. */
 	initialCount: number;
 };
 
@@ -16,7 +16,7 @@ export type UseQuestionViewOptions = {
  * If the request fails, the count stays at `initialCount`.
  *
  * @example
- * const views = useQuestionView({ questionId: question.id, initialCount: question.view });
+ * const views = useQuestionView({ questionId: question.id, initialCount: question.views });
  * <ViewCount count={views} />
  */
 export function useQuestionView({ questionId, initialCount }: UseQuestionViewOptions) {
@@ -31,7 +31,7 @@ export function useQuestionView({ questionId, initialCount }: UseQuestionViewOpt
 		countedId.current = id;
 		void addQuestionView(id).then((result) => {
 			if (result) {
-				setCount(result.view);
+				setCount(result.views);
 			}
 		});
 	}, [questionId]);

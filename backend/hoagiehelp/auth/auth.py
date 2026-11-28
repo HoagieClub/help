@@ -15,6 +15,10 @@ logger = logging.getLogger(__name__)
 
 
 class Auth0JWTAuthentication(authentication.BaseAuthentication):
+	def authenticate_header(self, request) -> str:
+		# Having this makes DRF answer 401 (not signed in) instead of 403 (not allowed)
+		return 'Bearer realm="api"'
+
 	def authenticate(self, request: HttpRequest):
 		auth_header = request.headers.get("Authorization")
 

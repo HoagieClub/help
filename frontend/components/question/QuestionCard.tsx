@@ -65,7 +65,7 @@ function answersLabel(answers: number) {
  *   actions={
  *     <>
  *       <HeartButton {...heart} thing='question' />
- *       <ViewCount count={question.view} />
+ *       <ViewCount count={question.views} />
  *       <ReplyButton onClick={openReply} thing='question' />
  *     </>
  *   }

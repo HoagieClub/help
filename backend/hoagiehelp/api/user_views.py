@@ -1,18 +1,17 @@
 from django.shortcuts import get_object_or_404
-from rest_framework import serializers, status
+from rest_framework import generics, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from hoagiehelp.api.question_views import QuestionSerializer
 from hoagiehelp.api.answer_views import AnswerSerializer
 from hoagiehelp.api.comment_views import CommentSerializer
-from hoagiehelp.models.comment import Comment
+from hoagiehelp.api.hearts import with_is_hearted
+from hoagiehelp.api.question_views import QuestionSerializer, question_queryset
 from hoagiehelp.models.answer import Answer
-from hoagiehelp.models.question import Question
+from hoagiehelp.models.comment import Comment
 from hoagiehelp.models.user import CustomUser
 
 
-# User Serializer
 class UserSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = CustomUser
@@ -29,53 +28,60 @@ class UserSerializer(serializers.ModelSerializer):
 
 class UserView(APIView):
 	def get(self, request) -> Response:
-		"""Return the authenticated user's data."""
+		"""Return the signed-in user's data."""
 		serializer = UserSerializer(request.user)
 		return Response(serializer.data, status=status.HTTP_200_OK)
 
 	def post(self, request) -> Response:
-		"""Update first_name, last_name, and username for the authenticated user."""
+		"""Update first_name, last_name, class_year and username for the signed-in user."""
 		serializer = UserSerializer(request.user, data=request.data, partial=True)
-		if serializer.is_valid():
-			serializer.save()
-			return Response(serializer.data, status=status.HTTP_200_OK)
-		return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+		serializer.is_valid(raise_exception=True)
+		serializer.save()
+		return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-# retrieve all questions a user has posted
-def get_questions_for_user(request, user_id: str):
-	target_user = get_object_or_404(CustomUser, id=user_id)
-	queryset = Question.objects.filter(user=target_user).order_by("-created_at")
+class UserPostsView(generics.ListAPIView):
+	"""Base for listing one user's posts, newest first.
 
-	# only show public comments for other users
-	if request.user.net_id != target_user.net_id:
-		queryset = queryset.filter(user_is_anonymous=False)
+	Other people only see the user's public posts, so a profile can't reveal who wrote an
+	anonymous post. The user sees their anonymous ones too.
+	"""
 
-	serializer = QuestionSerializer(queryset, many=True)
-	return Response(serializer.data, status=status.HTTP_200_OK)
+	def get_target_user(self) -> CustomUser:
+		return get_object_or_404(CustomUser, id=self.kwargs["user_id"])
 
-
-# retrieve all answers a user has posted
-def get_answers_for_user(request, user_id: str):
-	target_user = get_object_or_404(CustomUser, id=user_id)
-	queryset = Answer.objects.filter(user=target_user).order_by("-created_at")
-
-	# only show public answers for other users
-	if request.user.net_id != target_user.net_id:
-		queryset = queryset.filter(user_is_anonymous=False)
-
-	serializer = AnswerSerializer(queryset, many=True)
-	return Response(serializer.data, status=status.HTTP_200_OK)
+	def only_public(self, target_user: CustomUser) -> bool:
+		return self.request.user.id != target_user.id
 
 
-# retrieve all comments a user has posted
-def get_comments_for_user(request, user_id: str) -> Response:
-	target_user = get_object_or_404(CustomUser, id=user_id)
-	queryset = Comment.objects.filter(user=target_user).order_by("-created_at")
+class UserQuestionsView(UserPostsView):
+	serializer_class = QuestionSerializer
 
-	# only show public comments for other users
-	if request.user.net_id != target_user.net_id:
-		queryset = queryset.filter(is_anonymous=False)
+	def get_queryset(self):
+		target_user = self.get_target_user()
+		queryset = question_queryset(self.request.user).filter(user=target_user).order_by("-created_at")
+		if self.only_public(target_user):
+			queryset = queryset.filter(is_anonymous=False)
+		return queryset
 
-	serializer = CommentSerializer(queryset, many=True)
-	return Response(serializer.data, status=status.HTTP_200_OK)
+
+class UserAnswersView(UserPostsView):
+	serializer_class = AnswerSerializer
+
+	def get_queryset(self):
+		target_user = self.get_target_user()
+		queryset = Answer.objects.filter(user=target_user).order_by("-created_at")
+		if self.only_public(target_user):
+			queryset = queryset.filter(is_anonymous=False)
+		return with_is_hearted(queryset, self.request.user, "answer")
+
+
+class UserCommentsView(UserPostsView):
+	serializer_class = CommentSerializer
+
+	def get_queryset(self):
+		target_user = self.get_target_user()
+		queryset = Comment.objects.filter(user=target_user).order_by("-created_at")
+		if self.only_public(target_user):
+			queryset = queryset.filter(is_anonymous=False)
+		return with_is_hearted(queryset, self.request.user, "comment")

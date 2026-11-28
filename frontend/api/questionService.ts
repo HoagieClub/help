@@ -7,16 +7,18 @@ const QUESTIONS_URL = `/api/hoagie/questions`;
 const QuestionSchema = z.object({
 	// Define the schema based on the backend model
 	id: z.number(),
-	user: z.number(),
+	// Author's user id. null on anonymous posts, unless you wrote it.
+	user: z.number().nullable(),
 	title: z.string(),
-	tags: z.array(z.number()),
+	// Tag names, e.g. ["Exams", "Career"]. GET /tags lists the ones that exist.
+	tags: z.array(z.string()),
 	course: z.string().nullable(),
 	details: z.string(),
-	create_time: z.string(),
-	last_updated_time: z.string(),
+	created_at: z.string(),
+	updated_at: z.string(),
 	hearts: z.number().min(0),
-	view: z.number().min(0),
-	user_is_anonymous: z.boolean(),
+	views: z.number().min(0),
+	is_anonymous: z.boolean(),
 	answer_count: z.number(),
 	// Whether the signed-in user hearted this. Defaults to false if the backend doesn't send it.
 	is_hearted: z.boolean().default(false),
@@ -26,18 +28,32 @@ type Question = z.infer<typeof QuestionSchema>;
 
 type QuestionPayload = {
 	title: string;
-	tags: number[];
+	/** Tag names, e.g. ["Exams"]. */
+	tags: string[];
 	course: string | null;
 	details: string;
-	hearts: number;
-	view: number;
-	user_is_anonymous: boolean;
+	is_anonymous: boolean;
 };
 
-export async function getAllQuestions(): Promise<Question[] | null> {
-	// GET /questions
+// The question list is paginated: 20 per page, newest first.
+const QuestionPageSchema = z.object({
+	count: z.number(),
+	next: z.string().nullable(),
+	previous: z.string().nullable(),
+	results: z.array(QuestionSchema),
+});
+
+export type QuestionPage = {
+	questions: Question[];
+	/** Total number of questions across all pages. */
+	count: number;
+	hasMore: boolean;
+};
+
+export async function getQuestionsPage(page: number = 1): Promise<QuestionPage | null> {
+	// GET /questions?page={page}
 	try {
-		const response = await fetch(QUESTIONS_URL, api.get());
+		const response = await fetch(`${QUESTIONS_URL}?page=${page}`, api.get());
 
 		if (!response.ok) {
 			console.error('Failed to fetch questions:', response.status, response.statusText);
@@ -45,14 +61,18 @@ export async function getAllQuestions(): Promise<Question[] | null> {
 		}
 
 		const data = await response.json();
-		const parsed = z.array(QuestionSchema).safeParse(data);
+		const parsed = QuestionPageSchema.safeParse(data);
 
 		if (!parsed.success) {
 			console.error('Failed to parse questions:', parsed.error.issues);
 			return null;
 		}
 
-		return parsed.data;
+		return {
+			questions: parsed.data.results,
+			count: parsed.data.count,
+			hasMore: parsed.data.next !== null,
+		};
 	} catch (error) {
 		console.error('Error fetching questions:', error);
 		return null;
@@ -166,9 +186,9 @@ export async function deleteQuestion(questionId: string): Promise<boolean> {
 	}
 }
 
-// Matches the backend response: {"view": <updated_count>}
+// Matches the backend response: {"views": <updated_count>}
 const QuestionViewResponseSchema = z.object({
-	view: z.number().min(0),
+	views: z.number().min(0),
 });
 
 type QuestionViewResponse = z.infer<typeof QuestionViewResponseSchema>;

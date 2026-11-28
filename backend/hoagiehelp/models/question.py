@@ -13,11 +13,11 @@ class Question(models.Model):
 	tags = models.ManyToManyField(Tag)
 	course = models.CharField(max_length=100, blank=True, null=True, db_index=True)
 	details = models.TextField()
-	create_time = models.DateTimeField(auto_now_add=True)
-	last_updated_time = models.DateTimeField(auto_now=True)
 	hearts = models.PositiveIntegerField(default=0)
-	view = models.PositiveIntegerField(default=0)
-	user_is_anonymous = models.BooleanField(default=False)
+	views = models.PositiveIntegerField(default=0)
+	is_anonymous = models.BooleanField(default=False)
+	created_at = models.DateTimeField(auto_now_add=True)
+	updated_at = models.DateTimeField(auto_now=True)
 
 	class Meta:
 		db_table = "Question"

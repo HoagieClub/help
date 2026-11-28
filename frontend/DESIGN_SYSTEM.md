@@ -83,7 +83,7 @@ components/
   ui/              base pieces: no data, no API calls (Button, Tag, Avatar…)
   question/        question feature (QuestionCard, QuestionPanel, AskQuestionForm)
   answer/  comment/  study-group/  notification/  user/  search/
-hooks/             shared hooks (useHeart, useReply, useQuestionView, useUpvote, useAction, useDebounce, useSearchQuestions)
+hooks/             shared hooks (useHeart, useReply, useQuestionView, useTags, useUpvote, useAction, useDebounce, useSearchQuestions)
 lib/format.ts      formatting helpers (formatTimePassed, formatDateTime)
 ```
 
