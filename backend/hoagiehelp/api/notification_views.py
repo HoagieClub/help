@@ -1,7 +1,4 @@
-from django.shortcuts import get_object_or_404
-from rest_framework import serializers, status
-from rest_framework.response import Response
-from rest_framework.views import APIView
+from rest_framework import generics, serializers
 
 from hoagiehelp.models.notification import Notification
 
@@ -18,39 +15,31 @@ class NotificationSerializer(serializers.ModelSerializer):
 			"is_read",
 			"created_at",
 		]
+		# Only is_read can change
 		read_only_fields = ["id", "user", "question", "answer", "comment", "created_at"]
 
 
-class NotificationView(APIView):
-	"""Handle collection operations for notifications."""
+class NotificationListView(generics.ListAPIView):
+	"""GET: the signed-in user's notifications, newest first."""
 
-	def get(self, request, notification_id: str) -> Response:
-		"""Retrieve specific notification for a given user."""
-		notification = get_object_or_404(Notification, id=notification_id, user=request.user)
-		serializer = NotificationSerializer(notification)
-		return Response(serializer.data, status=status.HTTP_200_OK)
+	serializer_class = NotificationSerializer
 
-	def delete(self, request, notification_id: str) -> Response:
-		"""Delete a specific notification for a given user."""
-		notification = get_object_or_404(Notification, id=notification_id, user=request.user)
-		notification.delete()
-		return Response(status=status.HTTP_204_NO_CONTENT)
-
-	def post(self, request, notification_id: str) -> Response:
-		"""Update an existing notification."""
-		notification = get_object_or_404(Notification, id=notification_id, user=request.user)
-		serializer = NotificationSerializer(notification, data=request.data, partial=True)
-
-		if serializer.is_valid():
-			serializer.save()
-			return Response(serializer.data, status=status.HTTP_200_OK)
-
-		return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+	def get_queryset(self):
+		return Notification.objects.filter(user=self.request.user).order_by("-created_at")
 
 
-def get_notifications(request) -> Response:
-	"""Get all notifications for a given user."""
-	user_id = request.user.id
-	notifications = Notification.objects.filter(user=user_id).order_by("-created_at")
-	serializer = NotificationSerializer(notifications, many=True)
-	return Response(serializer.data, status=status.HTTP_200_OK)
+class NotificationView(generics.RetrieveUpdateDestroyAPIView):
+	"""GET, update (is_read) or DELETE one of the signed-in user's notifications.
+
+	Other users' notifications are 404, not 403, so ids don't leak.
+	"""
+
+	serializer_class = NotificationSerializer
+	lookup_url_kwarg = "notification_id"
+
+	def get_queryset(self):
+		return Notification.objects.filter(user=self.request.user)
+
+	def post(self, request, *args, **kwargs):
+		# Kept for existing callers: POST updates like PATCH
+		return self.partial_update(request, *args, **kwargs)
