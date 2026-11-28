@@ -17,6 +17,7 @@ const QuestionSchema = z.object({
 	hearts: z.number().min(0),
 	view: z.number().min(0),
 	user_is_anonymous: z.boolean(),
+	answer_count: z.number(),
 	// Whether the signed-in user hearted this. Defaults to false if the backend doesn't send it.
 	is_hearted: z.boolean().default(false),
 });
