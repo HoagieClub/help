@@ -72,10 +72,9 @@ class QuestionViewsTests(APITestCase):
 
 		response = self.client.get(self.list_url)
 
-		# Today this is 403, not 401: Auth0JWTAuthentication (hoagiehelp/auth/auth.py)
-		# has no authenticate_header method, so Django REST Framework answers 403.
-		# If that method is added, change this to HTTP_401_UNAUTHORIZED.
-		self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+		# 401 means "sign in first". Auth0JWTAuthentication.authenticate_header makes
+		# Django REST Framework send 401 rather than 403 ("signed in but not allowed").
+		self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 	def test_create_question(self):
 		payload = {
