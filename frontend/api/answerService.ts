@@ -12,6 +12,8 @@ const AnswerSchema = z.object({
 	text: z.string(),
 	hearts: z.number().int().nonnegative(),
 	is_anonymous: z.boolean(),
+	// Whether the signed-in user hearted this. Defaults to false if the backend doesn't send it.
+	is_hearted: z.boolean().default(false),
 	created_at: z.string(),
 	updated_at: z.string(),
 });

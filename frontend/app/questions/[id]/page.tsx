@@ -23,6 +23,7 @@ function mapApiCommentToUi(api: ApiComment): Comment {
 		user: { name: `User ${api.user}` },
 		text: api.text,
 		hearts: api.hearts,
+		isHearted: api.is_hearted,
 		isAnonymous: api.is_anonymous,
 		createdAt: api.created_at,
 		updatedAt: api.updated_at,
@@ -39,6 +40,7 @@ async function mapApiAnswerToUi(api: ApiAnswer): Promise<Answer> {
 		user: { name: `User ${api.user}` },
 		text: api.text,
 		hearts: api.hearts,
+		isHearted: api.is_hearted,
 		isAnonymous: api.is_anonymous,
 		createdAt: api.created_at,
 		updatedAt: api.updated_at,
@@ -128,6 +130,7 @@ function QuestionPage() {
 					details={question.details}
 					createdAt={question.create_time}
 					upvotes={question.hearts}
+					upvoted={question.is_hearted}
 				/>
 				<AnswerList answers={answers} />
 			</Stack>

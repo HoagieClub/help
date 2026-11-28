@@ -8,8 +8,12 @@ from hoagiehelp.models.question import Question
 from django.db.models import Count, F
 from django.shortcuts import get_object_or_404
 
+from hoagiehelp.api.hearts import IsHeartedMixin, with_is_hearted
 
-class QuestionSerializer(serializers.ModelSerializer):
+
+class QuestionSerializer(IsHeartedMixin, serializers.ModelSerializer):
+	heart_field = "question"
+
 	# Number of answers. Views annotate it in the query; get_answer_count falls back to a count.
 	answer_count = serializers.SerializerMethodField()
 
@@ -28,6 +32,7 @@ class QuestionSerializer(serializers.ModelSerializer):
 			"view",
 			"user_is_anonymous",
 			"answer_count",
+			"is_hearted",
 		]
 		# The author is always the authenticated user, never client-supplied
 		read_only_fields = ["user"]
@@ -50,18 +55,19 @@ class QuestionListView(APIView):
 		title_string = request.query_params.get("title")
 		tags_list = request.query_params.getlist("tags")
 		queryset = queryset.annotate(answer_count=Count("answer", distinct=True))
+		queryset = with_is_hearted(queryset, request.user, "question")
 
 		if title_string:
 			queryset = queryset.filter(title__icontains=title_string)
 		if tags_list:
 			queryset = queryset.filter(tags__name__in=tags_list).distinct()
 
-		serializer = QuestionSerializer(queryset, many=True)
+		serializer = QuestionSerializer(queryset, many=True, context={"request": request})
 		return Response(serializer.data)
 
 	def post(self, request) -> Response:
 		"""Create a new question."""
-		serializer = QuestionSerializer(data=request.data)
+		serializer = QuestionSerializer(data=request.data, context={"request": request})
 
 		# field checks and validation
 		if serializer.is_valid():
@@ -69,7 +75,9 @@ class QuestionListView(APIView):
 
 			question = Question.objects.annotate(answer_count=Count("answer", distinct=True)).get(id=question.id)
 
-			return Response(QuestionSerializer(question).data, status=status.HTTP_201_CREATED)
+			return Response(
+				QuestionSerializer(question, context={"request": request}).data, status=status.HTTP_201_CREATED
+			)
 
 		return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -83,7 +91,7 @@ class QuestionDetailView(APIView):
 			question = Question.objects.annotate(answer_count=Count("answer", distinct=True)).get(id=question_id)
 		except Question.DoesNotExist:
 			return Response({"detail": "Question not found"}, status=status.HTTP_404_NOT_FOUND)
-		serializer = QuestionSerializer(question)
+		serializer = QuestionSerializer(question, context={"request": request})
 		return Response(serializer.data)
 
 	def put(self, request, question_id: str) -> Response:
@@ -92,13 +100,13 @@ class QuestionDetailView(APIView):
 			question = Question.objects.get(id=question_id)
 		except Question.DoesNotExist:
 			return Response({"detail": "Question not found"}, status=status.HTTP_404_NOT_FOUND)
-		serializer = QuestionSerializer(question, data=request.data)
+		serializer = QuestionSerializer(question, data=request.data, context={"request": request})
 		if serializer.is_valid():
 			question = serializer.save()
 
 			question = Question.objects.annotate(answer_count=Count("answer", distinct=True)).get(id=question.id)
 
-			return Response(QuestionSerializer(question).data)
+			return Response(QuestionSerializer(question, context={"request": request}).data)
 		return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 	def delete(self, request, question_id: str) -> Response:

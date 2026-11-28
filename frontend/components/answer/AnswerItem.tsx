@@ -17,7 +17,12 @@ export type AnswerItemProps = {
  * <AnswerItem answer={answer} />
  */
 export function AnswerItem({ answer }: AnswerItemProps) {
-	const upvote = useUpvote({ kind: 'answer', id: answer.id, initialCount: answer.hearts });
+	const upvote = useUpvote({
+		kind: 'answer',
+		id: answer.id,
+		initialCount: answer.hearts,
+		initialUpvoted: answer.isHearted,
+	});
 
 	return (
 		<ThreadItem
