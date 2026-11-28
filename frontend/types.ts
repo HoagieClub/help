@@ -35,11 +35,11 @@ export type Question = {
 	tags: Tag[];
 	course: string[];
 	details: string;
-	createTime: string;
-	lastUpdatedTime: string;
+	createdAt: string;
+	updatedAt: string;
 	hearts: number;
-	view: number;
-	userIsAnonymous: boolean;
+	views: number;
+	isAnonymous: boolean;
 };
 
 export type Answer = {

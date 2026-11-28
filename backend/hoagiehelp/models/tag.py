@@ -1,27 +1,20 @@
 from django.db import models
 
-# Choices for question_tag
-QUESTION_TAG_CHOICES = (
-	("exam prep", "exam prep"),
-	("problem set", "problem set"),
-	("study tips", "study tips"),
-	("concepts", "concepts"),
-	("course selection", "course selection"),
-	("degree planning", "degree planning"),
-	("citation", "citation"),
-	("course advice", "course advice"),
-	("career", "career"),
-)
-
 
 class Tag(models.Model):
-	"""Represents a tag on a question"""
+	"""A topic tag on a question, like "Exams" or "Career".
+
+	The tags live in this table rather than as fixed choices in code, so adding, renaming or
+	removing one is a data change (Django admin or a data migration), not a code change. Questions
+	can still only use tags that exist here. The starting set is added in migration 0003.
+	"""
 
 	id = models.AutoField(primary_key=True)
-	name = models.CharField(max_length=30, choices=QUESTION_TAG_CHOICES, unique=True)
+	name = models.CharField(max_length=30, unique=True)
 
 	class Meta:
 		db_table = "Tag"
+		ordering = ["id"]
 
 	def __str__(self):
 		return f"Tag: {self.name}"

@@ -10,7 +10,6 @@ from hoagiehelp.models.question import Question
 
 class AnswerSerializer(HidesAnonymousAuthorMixin, IsHeartedMixin, serializers.ModelSerializer):
 	heart_field = "answer"
-	anonymous_field = "is_anonymous"
 
 	class Meta:
 		model = Answer

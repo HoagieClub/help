@@ -22,6 +22,7 @@ from hoagiehelp.api.comment_views import CommentDetailView, CommentListView
 from hoagiehelp.api.heart_views import heart_answer, heart_comment, heart_question
 from hoagiehelp.api.notification_views import NotificationListView, NotificationView
 from hoagiehelp.api.question_views import QuestionDetailView, QuestionListView, add_question_view
+from hoagiehelp.api.tag_views import TagListView
 from hoagiehelp.api.study_group_views import StudyGroupDetailView, StudyGroupListView
 from hoagiehelp.api.user_views import UserAnswersView, UserCommentsView, UserQuestionsView, UserView
 
@@ -31,6 +32,8 @@ urlpatterns = [
 	# Questions
 	path("questions/", QuestionListView.as_view(), name="question-list"),
 	path("questions/<int:question_id>/", QuestionDetailView.as_view(), name="question-detail"),
+	# Tags
+	path("tags/", TagListView.as_view(), name="tag-list"),
 	# Answers
 	path("questions/<int:question_id>/answers/", AnswerListView.as_view(), name="answer-list"),
 	path("answers/<int:answer_id>/", AnswerDetailView.as_view(), name="answer-detail"),

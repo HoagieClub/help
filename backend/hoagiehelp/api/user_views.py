@@ -59,9 +59,9 @@ class UserQuestionsView(UserPostsView):
 
 	def get_queryset(self):
 		target_user = self.get_target_user()
-		queryset = question_queryset(self.request.user).filter(user=target_user).order_by("-create_time")
+		queryset = question_queryset(self.request.user).filter(user=target_user).order_by("-created_at")
 		if self.only_public(target_user):
-			queryset = queryset.filter(user_is_anonymous=False)
+			queryset = queryset.filter(is_anonymous=False)
 		return queryset
 
 

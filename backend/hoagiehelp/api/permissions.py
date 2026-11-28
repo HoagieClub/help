@@ -25,15 +25,12 @@ class HidesAnonymousAuthorMixin(serializers.Serializer):
 	(moderators can look it up in Django admin). Only the author's id is left out of the response,
 	so it can't be read from the network data and matched to the author's other posts.
 
-	Each serializer sets `anonymous_field` to its model's flag ("is_anonymous" or "user_is_anonymous").
 	Needs the request in the serializer context; DRF's generic views add it.
 	"""
 
-	anonymous_field: str = "is_anonymous"
-
 	def to_representation(self, instance):
 		data = super().to_representation(instance)
-		if getattr(instance, self.anonymous_field, False):
+		if instance.is_anonymous:
 			request = self.context.get("request")
 			viewer_id = getattr(getattr(request, "user", None), "id", None)
 			if viewer_id != instance.user_id:

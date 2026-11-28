@@ -80,20 +80,20 @@ class OwnershipTests(AccessRulesTestCase):
 	def test_client_cannot_set_hearts_or_views(self):
 		self.client.force_authenticate(user=self.bob)
 
-		self.client.patch(reverse("question-detail", args=[self.question.id]), {"hearts": 999, "view": 999})
+		self.client.patch(reverse("question-detail", args=[self.question.id]), {"hearts": 999, "views": 999})
 		self.client.patch(reverse("answer-detail", args=[self.answer.id]), {"hearts": 999})
 
 		self.question.refresh_from_db()
 		self.answer.refresh_from_db()
-		self.assertEqual((self.question.hearts, self.question.view, self.answer.hearts), (0, 0, 0))
+		self.assertEqual((self.question.hearts, self.question.views, self.answer.hearts), (0, 0, 0))
 
 
 class AnonymousAuthorTests(AccessRulesTestCase):
 	def test_anonymous_question_hides_author_from_others(self):
-		Question.objects.filter(id=self.question.id).update(user_is_anonymous=True)
+		Question.objects.filter(id=self.question.id).update(is_anonymous=True)
 
 		detail = self.client.get(reverse("question-detail", args=[self.question.id])).data
-		listed = self.client.get(reverse("question-list")).data[0]
+		listed = self.client.get(reverse("question-list")).data["results"][0]
 
 		self.assertIsNone(detail["user"])
 		self.assertIsNone(listed["user"])
@@ -109,7 +109,7 @@ class AnonymousAuthorTests(AccessRulesTestCase):
 		self.assertIsNone(comment["user"])
 
 	def test_author_still_sees_themselves(self):
-		Question.objects.filter(id=self.question.id).update(user_is_anonymous=True)
+		Question.objects.filter(id=self.question.id).update(is_anonymous=True)
 		self.client.force_authenticate(user=self.bob)
 
 		detail = self.client.get(reverse("question-detail", args=[self.question.id])).data
@@ -117,12 +117,12 @@ class AnonymousAuthorTests(AccessRulesTestCase):
 		self.assertEqual(detail["user"], self.bob.id)
 
 	def test_anonymous_post_is_still_listed_for_everyone(self):
-		Question.objects.filter(id=self.question.id).update(user_is_anonymous=True)
+		Question.objects.filter(id=self.question.id).update(is_anonymous=True)
 
-		listed = self.client.get(reverse("question-list")).data
+		listed = self.client.get(reverse("question-list")).data["results"]
 
 		self.assertEqual([q["title"] for q in listed], ["Bob's question"])
-		self.assertTrue(listed[0]["user_is_anonymous"])
+		self.assertTrue(listed[0]["is_anonymous"])
 
 	def test_public_posts_show_author(self):
 		detail = self.client.get(reverse("question-detail", args=[self.question.id])).data
@@ -133,7 +133,7 @@ class AnonymousAuthorTests(AccessRulesTestCase):
 class UserPostsTests(AccessRulesTestCase):
 	def setUp(self):
 		super().setUp()
-		Question.objects.create(user=self.bob, title="Bob's secret", details="Shh.", user_is_anonymous=True)
+		Question.objects.create(user=self.bob, title="Bob's secret", details="Shh.", is_anonymous=True)
 		Answer.objects.create(question=self.question, user=self.bob, text="Secret answer.", is_anonymous=True)
 		Comment.objects.create(answer=self.answer, user=self.bob, text="Secret comment.", is_anonymous=True)
 

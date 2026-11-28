@@ -10,7 +10,6 @@ from hoagiehelp.models.comment import Comment
 
 class CommentSerializer(HidesAnonymousAuthorMixin, IsHeartedMixin, serializers.ModelSerializer):
 	heart_field = "comment"
-	anonymous_field = "is_anonymous"
 
 	class Meta:
 		model = Comment

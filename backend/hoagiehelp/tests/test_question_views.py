@@ -61,10 +61,11 @@ class QuestionViewsTests(APITestCase):
 		response = self.client.get(self.list_url)
 
 		self.assertEqual(response.status_code, status.HTTP_200_OK)
-		self.assertEqual(len(response.data), 1)
-		self.assertEqual(response.data[0]["title"], "Best way to study for COS 226?")
+		# The list is paginated: the questions are under "results", and "count" is the total.
+		self.assertEqual(response.data["count"], 1)
+		self.assertEqual(response.data["results"][0]["title"], "Best way to study for COS 226?")
 		# The list counts answers in the query; this question has none.
-		self.assertEqual(response.data[0]["answer_count"], 0)
+		self.assertEqual(response.data["results"][0]["answer_count"], 0)
 
 	def test_list_needs_login(self):
 		# Sign out: a visitor is refused.
@@ -81,7 +82,7 @@ class QuestionViewsTests(APITestCase):
 			"title": "Is ORF 245 curved?",
 			"details": "Wondering before I add it.",
 			"course": "ORF 245",
-			"user_is_anonymous": False,
+			"is_anonymous": False,
 		}
 
 		response = self.client.post(self.list_url, payload, format="json")
@@ -140,13 +141,13 @@ class QuestionViewsTests(APITestCase):
 
 		self.assertEqual(response.status_code, status.HTTP_200_OK)
 		# The response carries the new count, and the database agrees.
-		self.assertEqual(response.data, {"view": 1})
+		self.assertEqual(response.data, {"views": 1})
 		self.question.refresh_from_db()
-		self.assertEqual(self.question.view, 1)
+		self.assertEqual(self.question.views, 1)
 
 		# Every open counts, even by the same user.
 		response = self.client.post(view_url)
-		self.assertEqual(response.data, {"view": 2})
+		self.assertEqual(response.data, {"views": 2})
 
 	def test_add_view_missing_question_returns_404(self):
 		missing_url = reverse("question_view", args=[999999])
@@ -161,4 +162,4 @@ class QuestionViewsTests(APITestCase):
 		self.client.get(self.list_url)
 
 		self.question.refresh_from_db()
-		self.assertEqual(self.question.view, 0)
+		self.assertEqual(self.question.views, 0)

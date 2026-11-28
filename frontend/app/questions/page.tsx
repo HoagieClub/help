@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
-import { getAllQuestions } from '@/api/questionService';
+import { getQuestionsPage } from '@/api/questionService';
 import { QuestionCard } from '@/components/question/QuestionCard';
 import {
 	Button,
@@ -17,7 +17,7 @@ import {
 } from '@/components/ui';
 import { formatTimePassed } from '@/lib/format';
 
-type Question = NonNullable<Awaited<ReturnType<typeof getAllQuestions>>>[number];
+type Question = NonNullable<Awaited<ReturnType<typeof getQuestionsPage>>>['questions'][number];
 type Sort = 'recent' | 'popular';
 
 const SORTS: { value: Sort; label: string }[] = [
@@ -27,14 +27,35 @@ const SORTS: { value: Sort; label: string }[] = [
 
 export default function QAPage() {
 	const [questions, setQuestions] = useState<Question[] | null | undefined>(undefined);
+	// The list loads 20 at a time; "Load more" fetches the next page.
+	const [page, setPage] = useState(1);
+	const [hasMore, setHasMore] = useState(false);
+	const [loadingMore, setLoadingMore] = useState(false);
+	const [loadMoreFailed, setLoadMoreFailed] = useState(false);
 	// TODO: the sort doesn't change the list yet.
 	const [sort, setSort] = useState<Sort>('recent');
 
 	useEffect(() => {
 		void (async () => {
-			setQuestions(await getAllQuestions());
+			const first = await getQuestionsPage(1);
+			setQuestions(first?.questions ?? null);
+			setHasMore(first?.hasMore ?? false);
 		})();
 	}, []);
+
+	async function loadMore() {
+		setLoadingMore(true);
+		setLoadMoreFailed(false);
+		const next = await getQuestionsPage(page + 1);
+		if (next) {
+			setQuestions((previous) => [...(previous ?? []), ...next.questions]);
+			setHasMore(next.hasMore);
+			setPage(page + 1);
+		} else {
+			setLoadMoreFailed(true);
+		}
+		setLoadingMore(false);
+	}
 
 	return (
 		<div className='mx-auto max-w-3xl px-4 py-8'>
@@ -71,15 +92,26 @@ export default function QAPage() {
 								key={q.id}
 								title={q.title}
 								meta={[
-									q.user_is_anonymous ? 'Anonymous' : `User ${q.user}`,
-									formatTimePassed(q.create_time),
+									q.is_anonymous ? 'Anonymous' : `User ${q.user}`,
+									formatTimePassed(q.created_at),
 								]}
 								course={q.course}
-								views={q.view}
+								tags={q.tags}
+								views={q.views}
 								answers={q.answer_count}
 								href={`/questions/${q.id}`}
 							/>
 						))}
+						{loadMoreFailed && (
+							<Message variant='error'>
+								Couldn’t load more questions. Please try again.
+							</Message>
+						)}
+						{hasMore && (
+							<Button variant='secondary' onClick={loadMore} disabled={loadingMore}>
+								{loadingMore ? 'Loading…' : 'Load more'}
+							</Button>
+						)}
 					</Stack>
 				)}
 			</Stack>

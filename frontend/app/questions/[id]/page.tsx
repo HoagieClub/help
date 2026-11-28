@@ -122,13 +122,12 @@ function QuestionPage() {
 					questionId={questionId}
 					// TODO: the API sends a user id, not a name.
 					author={`User ${question.user}`}
-					anonymous={question.user_is_anonymous}
+					anonymous={question.is_anonymous}
 					title={question.title}
 					course={question.course}
-					// TODO: the API sends tag ids, not names.
-					tags={[]}
+					tags={question.tags}
 					details={question.details}
-					createdAt={question.create_time}
+					createdAt={question.created_at}
 					upvotes={question.hearts}
 					upvoted={question.is_hearted}
 				/>

@@ -17,13 +17,7 @@ import {
 	Textarea,
 } from '@/components/ui';
 import { useCreateQuestion } from '@/hooks/mutations';
-
-const CATEGORY_OPTIONS = [
-	{ label: 'Assignments and PSETs', value: 'Assignments and PSETs' },
-	{ label: 'Exam Prep', value: 'Exam Prep' },
-	{ label: 'Resource Recommendations', value: 'Resource Recommendations' },
-	{ label: 'Other', value: 'Other' },
-];
+import { useTags } from '@/hooks/useTags';
 
 type FormState = {
 	title: string;
@@ -57,6 +51,15 @@ export function AskQuestionForm({ backHref = '/questions' }: AskQuestionFormProp
 	const [categoryMissing, setCategoryMissing] = useState(false);
 	const [submitted, setSubmitted] = useState(false);
 	const createQuestion = useCreateQuestion();
+	// The category is the question's tag; the options are the tags in the backend.
+	const { tags } = useTags();
+	const categoryOptions = (tags ?? []).map((tag) => ({ label: tag.name, value: tag.name }));
+	let categoryError: string | undefined;
+	if (tags === null) {
+		categoryError = "Couldn't load categories. Please refresh to try again.";
+	} else if (categoryMissing) {
+		categoryError = 'Please select a category before submitting.';
+	}
 
 	function update(
 		event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -76,12 +79,10 @@ export function AskQuestionForm({ backHref = '/questions' }: AskQuestionFormProp
 		}
 		const created = await createQuestion.run({
 			title: form.title,
-			tags: [],
+			tags: [form.category],
 			course: form.course.trim() || null,
 			details: form.details,
-			hearts: 0,
-			view: 0,
-			user_is_anonymous: form.anonymous,
+			is_anonymous: form.anonymous,
 		});
 		if (created) {
 			setSubmitted(true);
@@ -121,15 +122,13 @@ export function AskQuestionForm({ backHref = '/questions' }: AskQuestionFormProp
 							<Select
 								label='Category'
 								name='category'
-								placeholder='Select a category'
-								options={CATEGORY_OPTIONS}
+								placeholder={
+									tags === undefined ? 'Loading categories…' : 'Select a category'
+								}
+								options={categoryOptions}
 								value={form.category}
 								onChange={update}
-								error={
-									categoryMissing
-										? 'Please select a category before submitting.'
-										: undefined
-								}
+								error={categoryError}
 							/>
 							<Input
 								label='Course (Optional)'

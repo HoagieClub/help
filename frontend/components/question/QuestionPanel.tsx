@@ -51,7 +51,7 @@ export type QuestionPanelProps = {
  *   course='COS 226'
  *   tags={['exam prep']}
  *   details='I have my midterm coming up…'
- *   createdAt={question.create_time}
+ *   createdAt={question.created_at}
  *   upvotes={12}
  * />
  */

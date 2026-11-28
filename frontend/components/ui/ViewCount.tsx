@@ -11,9 +11,9 @@ export type ViewCountProps = {
  * so opening the page counts a view.
  *
  * @example
- * <ViewCount count={question.view} />
+ * <ViewCount count={question.views} />
  *
- * const views = useQuestionView({ questionId: question.id, initialCount: question.view });
+ * const views = useQuestionView({ questionId: question.id, initialCount: question.views });
  * <ViewCount count={views} />
  */
 export function ViewCount({ count }: ViewCountProps) {

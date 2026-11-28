@@ -15,8 +15,8 @@ from hoagiehelp.models import Answer, Comment, CustomUser, Heart, Notification, 
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-	list_display = ("id", "title", "user", "user_is_anonymous", "course", "hearts", "view", "create_time")
-	list_filter = ("user_is_anonymous", "course", "create_time")
+	list_display = ("id", "title", "user", "is_anonymous", "course", "hearts", "views", "created_at")
+	list_filter = ("is_anonymous", "course", "created_at")
 	search_fields = ("title", "details", "user__net_id", "user__first_name", "user__last_name")
 	raw_id_fields = ("user",)
 
@@ -37,6 +37,12 @@ class CommentAdmin(admin.ModelAdmin):
 	raw_id_fields = ("answer", "user")
 
 
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+	# Add, rename or remove tags here; questions can only use tags in this list
+	list_display = ("id", "name")
+
+
 @admin.register(CustomUser)
 class CustomUserAdmin(UserAdmin):
 	list_display = ("net_id", "first_name", "last_name", "class_year", "is_staff", "date_joined")
@@ -45,6 +51,5 @@ class CustomUserAdmin(UserAdmin):
 
 
 admin.site.register(StudyGroup)
-admin.site.register(Tag)
 admin.site.register(Heart)
 admin.site.register(Notification)
