@@ -48,6 +48,8 @@ export type Answer = {
 	user: HoagieUser;
 	text: string;
 	hearts: number;
+	/** Whether the signed-in user hearted this. */
+	isHearted: boolean;
 	isAnonymous: boolean;
 	createdAt: string;
 	updatedAt: string;
@@ -60,6 +62,8 @@ export type Comment = {
 	user: HoagieUser;
 	text: string;
 	hearts: number;
+	/** Whether the signed-in user hearted this. */
+	isHearted: boolean;
 	isAnonymous: boolean;
 	createdAt: string;
 	updatedAt: string;

@@ -9,7 +9,7 @@ export type UseUpvoteOptions = {
 	id: string | number;
 	/** The current count (`hearts` in the API). */
 	initialCount: number;
-	/** The API doesn't return this on GET yet, so it defaults to false. */
+	/** Whether the signed-in user already upvoted it (`is_hearted` in the API). */
 	initialUpvoted?: boolean;
 };
 

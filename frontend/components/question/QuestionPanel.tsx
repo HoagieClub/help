@@ -33,6 +33,8 @@ export type QuestionPanelProps = {
 	createdAt: string;
 	/** The current upvote count (`hearts` in the API). */
 	upvotes: number;
+	/** Whether the signed-in user already upvoted it (`is_hearted` in the API). */
+	upvoted?: boolean;
 	/** Called after an answer is posted, so the page can reload its answers. */
 	onAnswerPosted?: () => void;
 };
@@ -63,9 +65,15 @@ export function QuestionPanel({
 	details,
 	createdAt,
 	upvotes,
+	upvoted = false,
 	onAnswerPosted,
 }: QuestionPanelProps) {
-	const upvote = useUpvote({ kind: 'question', id: questionId, initialCount: upvotes });
+	const upvote = useUpvote({
+		kind: 'question',
+		id: questionId,
+		initialCount: upvotes,
+		initialUpvoted: upvoted,
+	});
 	const createAnswer = useCreateAnswer();
 	const [isAnswering, setIsAnswering] = useState(false);
 	const [answer, setAnswer] = useState('');

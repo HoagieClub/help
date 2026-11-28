@@ -17,7 +17,8 @@ export type UseHeartOptions = {
 	id: string | number;
 	/** The current count (`hearts` in the API). */
 	initialCount: number;
-	/** The API doesn't return this on GET yet, so it defaults to false. */
+	/** Whether the signed-in user already hearted it (`is_hearted` in the API). Pass it, or a
+	 * refresh shows an empty heart and the next click removes the heart. */
 	initialHearted?: boolean;
 };
 
@@ -26,7 +27,7 @@ export type UseHeartOptions = {
  * Updates the count right away, then uses the server's answer, or rolls back if the request fails.
  *
  * @example
- * const heart = useHeart({ kind: 'answer', id: answer.id, initialCount: answer.hearts });
+ * const heart = useHeart({ kind: 'answer', id: answer.id, initialCount: answer.hearts, initialHearted: answer.isHearted });
  * <HeartButton {...heart} thing='answer' />
  */
 export function useHeart({ kind, id, initialCount, initialHearted = false }: UseHeartOptions) {

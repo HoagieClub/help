@@ -19,7 +19,12 @@ export type CommentItemProps = {
  * <CommentItem comment={comment} />
  */
 export function CommentItem({ comment }: CommentItemProps) {
-	const upvote = useUpvote({ kind: 'comment', id: comment.id, initialCount: comment.hearts });
+	const upvote = useUpvote({
+		kind: 'comment',
+		id: comment.id,
+		initialCount: comment.hearts,
+		initialUpvoted: comment.isHearted,
+	});
 
 	return (
 		<ThreadItem

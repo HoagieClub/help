@@ -3,11 +3,15 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from hoagiehelp.api.hearts import IsHeartedMixin, with_is_hearted
+
 from hoagiehelp.models.answer import Answer
 from hoagiehelp.models.question import Question
 
 
-class AnswerSerializer(serializers.ModelSerializer):
+class AnswerSerializer(IsHeartedMixin, serializers.ModelSerializer):
+	heart_field = "answer"
+
 	class Meta:
 		model = Answer
 		fields = (
@@ -19,6 +23,7 @@ class AnswerSerializer(serializers.ModelSerializer):
 			"created_at",
 			"updated_at",
 			"is_anonymous",
+			"is_hearted",
 		)
 		# The question comes from the URL and the author is always the authenticated
 		# user, so neither can be client-supplied
@@ -33,15 +38,16 @@ class AnswerListView(APIView):
 		question = get_object_or_404(Question, pk=question_id)
 
 		queryset = Answer.objects.filter(question=question).order_by("-created_at")
+		queryset = with_is_hearted(queryset, request.user, "answer")
 
-		serializer = AnswerSerializer(queryset, many=True)
+		serializer = AnswerSerializer(queryset, many=True, context={"request": request})
 		return Response(serializer.data, status=status.HTTP_200_OK)
 
 	def post(self, request, question_id: str) -> Response:
 		"""Create a new answer associated with a given question."""
 		question = get_object_or_404(Question, pk=question_id)
 
-		serializer = AnswerSerializer(data=request.data)
+		serializer = AnswerSerializer(data=request.data, context={"request": request})
 		if serializer.is_valid():
 			serializer.save(question=question, user=request.user)
 			return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -58,7 +64,7 @@ class AnswerDetailView(APIView):
 			answer = Answer.objects.get(id=answer_id)
 		except Answer.DoesNotExist:
 			return Response({"detail": "Answer not found"}, status=status.HTTP_404_NOT_FOUND)
-		serializer = AnswerSerializer(answer)
+		serializer = AnswerSerializer(answer, context={"request": request})
 		return Response(serializer.data)
 
 	def put(self, request, answer_id: str) -> Response:
@@ -67,7 +73,7 @@ class AnswerDetailView(APIView):
 			answer = Answer.objects.get(id=answer_id)
 		except Answer.DoesNotExist:
 			return Response({"detail": "Answer not found"}, status=status.HTTP_404_NOT_FOUND)
-		serializer = AnswerSerializer(answer, data=request.data)
+		serializer = AnswerSerializer(answer, data=request.data, context={"request": request})
 		if serializer.is_valid():
 			serializer.save()
 			return Response(serializer.data)
