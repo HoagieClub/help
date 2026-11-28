@@ -7,7 +7,8 @@ const QUESTIONS_URL = `/api/hoagie/questions`;
 const QuestionSchema = z.object({
 	// Define the schema based on the backend model
 	id: z.number(),
-	user: z.number(),
+	// Author's user id. null on anonymous posts, unless you wrote it.
+	user: z.number().nullable(),
 	title: z.string(),
 	tags: z.array(z.number()),
 	course: z.string().nullable(),

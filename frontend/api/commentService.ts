@@ -8,7 +8,8 @@ const COMMENT_DETAIL_URL = `/api/hoagie/comments/`;
 const CommentSchema = z.object({
 	id: z.number().int(),
 	answer: z.number().int(),
-	user: z.number().int(),
+	// Author's user id. null on anonymous posts, unless you wrote it.
+	user: z.number().int().nullable(),
 	text: z.string(),
 	hearts: z.number().int().nonnegative(),
 	is_anonymous: z.boolean(),
