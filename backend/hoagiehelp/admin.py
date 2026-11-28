@@ -1,6 +1,7 @@
 """Django admin (/admin/) for moderators.
 
-Staff can find any post here and see who really wrote it, including anonymous posts.
+Moderators can find any post here and see who really wrote it, including anonymous posts
+(the API hides that on purpose).
 Give someone access with:  uv run python manage.py shell -c "from hoagiehelp.models import
 CustomUser; CustomUser.objects.filter(net_id='NETID').update(is_staff=True, is_superuser=True)"
 (they also need a password: uv run python manage.py changepassword NETID).

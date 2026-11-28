@@ -124,20 +124,6 @@ class AnonymousAuthorTests(AccessRulesTestCase):
 		self.assertEqual([q["title"] for q in listed], ["Bob's question"])
 		self.assertTrue(listed[0]["user_is_anonymous"])
 
-	def test_staff_see_who_wrote_anonymous_posts(self):
-		Question.objects.filter(id=self.question.id).update(user_is_anonymous=True)
-		Answer.objects.filter(id=self.answer.id).update(is_anonymous=True)
-		moderator = make_user("mod")
-		moderator.is_staff = True
-		moderator.save()
-		self.client.force_authenticate(user=moderator)
-
-		question = self.client.get(reverse("question-detail", args=[self.question.id])).data
-		answer = self.client.get(reverse("answer-detail", args=[self.answer.id])).data
-
-		self.assertEqual(question["user"], self.bob.id)
-		self.assertEqual(answer["user"], self.bob.id)
-
 	def test_public_posts_show_author(self):
 		detail = self.client.get(reverse("question-detail", args=[self.question.id])).data
 
@@ -169,16 +155,6 @@ class UserPostsTests(AccessRulesTestCase):
 
 		self.assertEqual(len(questions), 2)
 		self.assertEqual(len(answers), 2)
-
-	def test_staff_see_a_users_anonymous_posts(self):
-		moderator = make_user("mod")
-		moderator.is_staff = True
-		moderator.save()
-		self.client.force_authenticate(user=moderator)
-
-		questions = self.client.get(reverse("user-questions", args=[self.bob.id])).data
-
-		self.assertEqual(len(questions), 2)
 
 	def test_missing_user_returns_404(self):
 		response = self.client.get(reverse("user-questions", args=[999999]))

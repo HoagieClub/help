@@ -18,16 +18,12 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
 		return getattr(obj, f"{owner_field}_id") == request.user.id
 
 
-def can_see_anonymous_authors(user) -> bool:
-	"""Staff (moderators) can see who wrote anonymous posts, e.g. to act on a harmful post."""
-	return bool(user and user.is_authenticated and user.is_staff)
-
-
 class HidesAnonymousAuthorMixin(serializers.Serializer):
-	"""Sends `user: null` on anonymous posts, except to the author and to staff.
+	"""Sends `user: null` on anonymous posts, except to the author.
 
-	The post itself is shown to everyone, and the real author is always saved in the database.
-	Only the author's id is left out of the response.
+	The post itself is shown to everyone, and the real author is always saved in the database
+	(moderators can look it up in Django admin). Only the author's id is left out of the response,
+	so it can't be read from the network data and matched to the author's other posts.
 
 	Each serializer sets `anonymous_field` to its model's flag ("is_anonymous" or "user_is_anonymous").
 	Needs the request in the serializer context; DRF's generic views add it.
@@ -39,7 +35,7 @@ class HidesAnonymousAuthorMixin(serializers.Serializer):
 		data = super().to_representation(instance)
 		if getattr(instance, self.anonymous_field, False):
 			request = self.context.get("request")
-			viewer = getattr(request, "user", None)
-			if getattr(viewer, "id", None) != instance.user_id and not can_see_anonymous_authors(viewer):
+			viewer_id = getattr(getattr(request, "user", None), "id", None)
+			if viewer_id != instance.user_id:
 				data["user"] = None
 		return data
