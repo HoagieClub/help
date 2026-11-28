@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from hoagiehelp.api.answer_views import AnswerSerializer
 from hoagiehelp.api.comment_views import CommentSerializer
 from hoagiehelp.api.hearts import with_is_hearted
+from hoagiehelp.api.permissions import can_see_anonymous_authors
 from hoagiehelp.api.question_views import QuestionSerializer, question_queryset
 from hoagiehelp.models.answer import Answer
 from hoagiehelp.models.comment import Comment
@@ -43,14 +44,16 @@ class UserView(APIView):
 class UserPostsView(generics.ListAPIView):
 	"""Base for listing one user's posts, newest first.
 
-	Other people only see the user's public posts; the user sees their anonymous ones too.
+	Other people only see the user's public posts, so a profile can't reveal who wrote an
+	anonymous post. The user and staff see their anonymous ones too.
 	"""
 
 	def get_target_user(self) -> CustomUser:
 		return get_object_or_404(CustomUser, id=self.kwargs["user_id"])
 
 	def only_public(self, target_user: CustomUser) -> bool:
-		return self.request.user.id != target_user.id
+		viewer = self.request.user
+		return viewer.id != target_user.id and not can_see_anonymous_authors(viewer)
 
 
 class UserQuestionsView(UserPostsView):
