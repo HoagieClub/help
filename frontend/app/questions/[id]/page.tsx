@@ -54,6 +54,17 @@ function QuestionPage() {
 	const [answers, setAnswers] = useState<Answer[]>([]);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
+	async function loadAnswers() {
+    if (!questionId) return;
+
+    const rawAnswers = await getAllAnswers(questionId);
+    const mapped = await Promise.all(
+        (rawAnswers ?? []).map(mapApiAnswerToUi)
+    );
+
+    setAnswers(mapped);
+}
+
 	useEffect(() => {
 		let cancelled = false;
 
@@ -118,6 +129,7 @@ function QuestionPage() {
 			<Stack gap='8'>
 				<QuestionPanel
 					questionId={questionId}
+					onAnswerPosted={loadAnswers}
 					// TODO: the API sends a user id, not a name.
 					author={`User ${question.user}`}
 					anonymous={question.user_is_anonymous}
