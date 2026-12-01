@@ -55,15 +55,13 @@ function QuestionPage() {
 	const [loadError, setLoadError] = useState<string | null>(null);
 
 	async function loadAnswers() {
-    if (!questionId) return;
+		if (!questionId) return;
 
-    const rawAnswers = await getAllAnswers(questionId);
-    const mapped = await Promise.all(
-        (rawAnswers ?? []).map(mapApiAnswerToUi)
-    );
+		const rawAnswers = await getAllAnswers(questionId);
+		const mapped = await Promise.all((rawAnswers ?? []).map(mapApiAnswerToUi));
 
-    setAnswers(mapped);
-}
+		setAnswers(mapped);
+	}
 
 	useEffect(() => {
 		let cancelled = false;
